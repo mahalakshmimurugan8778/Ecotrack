@@ -74,15 +74,20 @@ if not st.session_state.logged_in:
         st.subheader("Login to your account")
         username = st.text_input("Username", key="login_username")
         password = st.text_input("Password", type="password", key="login_password")
-        if st.button("Login"):
-            user = login_user(username, password)
-            if user:
-                st.session_state.logged_in = True
-                st.session_state.user_id = user[0]
-                st.session_state.username = user[1]
-                st.rerun()
-            else:
-                st.error("Invalid username or password.")
+       if st.button("Login"):
+    try:
+        response = login_user(username.strip(), password)
+
+        if response and response.user:
+            st.session_state.logged_in = True
+            st.session_state.user_id = response.user.id
+            st.session_state.username = response.user.email
+            st.rerun()
+        else:
+            st.error("Invalid email or password.")
+
+    except Exception as e:
+        st.error(f"Login failed: {e}")
     with register_tab:
         st.subheader("Create a new account")
         new_username = st.text_input("Choose Username", key="register_username")
