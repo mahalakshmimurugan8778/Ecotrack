@@ -1,195 +1,155 @@
-import sqlite3
-import hashlib
-import hmac
-import secrets
-from datetime import datetime
 
-DB_NAME = "ecotrack.db"
+from datetime import datetime, timezone
+from supabase_client import supabase
 
-def connect_db():
-    return sqlite3.connect(DB_NAME)
 
-def _add_user_column(table):
-    con = connect_db()
-    cur = con.cursor()
-    cur.execute(f"PRAGMA table_info({table})")
-    cols = [r[1] for r in cur.fetchall()]
-    if "user_id" not in cols:
-        cur.execute(f"ALTER TABLE {table} ADD COLUMN user_id INTEGER")
-    con.commit()
-    con.close()
+# Keep these functions because app.py calls them at startup.
+# Your tables have already been created in Supabase.
 
 def create_table():
-    con = connect_db()
-    con.execute("""CREATE TABLE IF NOT EXISTS transport (
-        id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER,
-        vehicle TEXT, distance REAL, emissions REAL, travel_date TEXT)""")
-    con.commit(); con.close()
-
-def save_transport(user_id, vehicle, distance, emissions):
-    con = connect_db()
-    con.execute("""INSERT INTO transport
-        (user_id, vehicle, distance, emissions, travel_date)
-        VALUES (?, ?, ?, ?, ?)""",
-        (user_id, vehicle, distance, emissions, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
-    con.commit(); con.close()
-
-def get_transport_history(user_id):
-    con = connect_db()
-    rows = con.execute("""SELECT id, vehicle, distance, emissions, travel_date
-        FROM transport WHERE user_id=? ORDER BY id DESC""", (user_id,)).fetchall()
-    con.close(); return rows
+    pass
 
 def create_electricity_table():
-    con = connect_db()
-    con.execute("""CREATE TABLE IF NOT EXISTS electricity (
-        id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER,
-        units REAL, emissions REAL, record_date TEXT)""")
-    con.commit(); con.close()
-
-def save_electricity(user_id, units, emissions):
-    con = connect_db()
-    con.execute("""INSERT INTO electricity
-        (user_id, units, emissions, record_date) VALUES (?, ?, ?, ?)""",
-        (user_id, units, emissions, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
-    con.commit(); con.close()
-
-def get_electricity_history(user_id):
-    con = connect_db()
-    rows = con.execute("""SELECT id, units, emissions, record_date
-        FROM electricity WHERE user_id=? ORDER BY id DESC""", (user_id,)).fetchall()
-    con.close(); return rows
+    pass
 
 def create_water_table():
-    con = connect_db()
-    con.execute("""CREATE TABLE IF NOT EXISTS water (
-        id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER,
-        litres REAL, record_date TEXT)""")
-    con.commit(); con.close()
-
-def save_water(user_id, litres):
-    con = connect_db()
-    con.execute("""INSERT INTO water (user_id, litres, record_date)
-        VALUES (?, ?, ?)""",
-        (user_id, litres, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
-    con.commit(); con.close()
-
-def get_water_history(user_id):
-    con = connect_db()
-    rows = con.execute("""SELECT id, litres, record_date FROM water
-        WHERE user_id=? ORDER BY id DESC""", (user_id,)).fetchall()
-    con.close(); return rows
+    pass
 
 def create_waste_table():
-    con = connect_db()
-    con.execute("""CREATE TABLE IF NOT EXISTS waste (
-        id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER,
-        waste_type TEXT, quantity REAL, record_date TEXT)""")
-    con.commit(); con.close()
-
-def save_waste(user_id, waste_type, quantity):
-    con = connect_db()
-    con.execute("""INSERT INTO waste
-        (user_id, waste_type, quantity, record_date) VALUES (?, ?, ?, ?)""",
-        (user_id, waste_type, quantity, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
-    con.commit(); con.close()
-
-def get_waste_history(user_id):
-    con = connect_db()
-    rows = con.execute("""SELECT id, waste_type, quantity, record_date FROM waste
-        WHERE user_id=? ORDER BY id DESC""", (user_id,)).fetchall()
-    con.close(); return rows
+    pass
 
 def create_users_table():
-    con = connect_db()
-    con.execute("""CREATE TABLE IF NOT EXISTS users (
-        id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE, password TEXT)""")
-    con.commit(); con.close()
+    pass
 
-# Password security settings. PBKDF2 is built into Python's standard library.
-PBKDF2_ITERATIONS = 600_000
+def add_user_id_to_transport():
+    pass
 
+def add_user_id_to_electricity():
+    pass
 
-def _hash_password(password):
-    """Return a salted PBKDF2-SHA256 password hash for storage."""
-    salt = secrets.token_hex(16)
-    password_hash = hashlib.pbkdf2_hmac(
-        "sha256", password.encode("utf-8"), bytes.fromhex(salt),
-        PBKDF2_ITERATIONS
-    ).hex()
-    return f"pbkdf2_sha256${PBKDF2_ITERATIONS}${salt}${password_hash}"
+def add_user_id_to_water():
+    pass
+
+def add_user_id_to_waste():
+    pass
 
 
-def _verify_password(password, stored_hash):
-    """Verify PBKDF2 hashes and identify legacy SHA-256 hashes for upgrade."""
-    if stored_hash.startswith("pbkdf2_sha256$"):
-        try:
-            algorithm, iterations, salt, expected_hash = stored_hash.split("$", 3)
-            if algorithm != "pbkdf2_sha256":
-                return False, False
-            calculated_hash = hashlib.pbkdf2_hmac(
-                "sha256", password.encode("utf-8"), bytes.fromhex(salt),
-                int(iterations)
-            ).hex()
-            return hmac.compare_digest(calculated_hash, expected_hash), False
-        except (ValueError, TypeError):
-            return False, False
+def current_time():
+    return datetime.now(timezone.utc).isoformat()
 
-    # Older EcoTrack accounts used an unsalted SHA-256 hash.
-    legacy_hash = hashlib.sha256(password.encode("utf-8")).hexdigest()
-    if hmac.compare_digest(legacy_hash, stored_hash):
-        return True, True
-    return False, False
 
+# TRANSPORT
+
+def save_transport(user_id, vehicle, distance, emissions):
+    supabase.table("transport").insert({
+        "user_id": str(user_id),
+        "vehicle": vehicle,
+        "distance": distance,
+        "emissions": emissions,
+        "travel_date": current_time()
+    }).execute()
+
+
+def get_transport_history(user_id):
+    response = (
+        supabase.table("transport")
+        .select("id, vehicle, distance, emissions, travel_date")
+        .eq("user_id", str(user_id))
+        .order("id", desc=True)
+        .execute()
+    )
+    return [
+        (r["id"], r["vehicle"], r["distance"],
+         r["emissions"], r["travel_date"])
+        for r in response.data
+    ]
+
+
+# ELECTRICITY
+
+def save_electricity(user_id, units, emissions):
+    supabase.table("electricity").insert({
+        "user_id": str(user_id),
+        "units": units,
+        "emissions": emissions,
+        "record_date": current_time()
+    }).execute()
+
+
+def get_electricity_history(user_id):
+    response = (
+        supabase.table("electricity")
+        .select("id, units, emissions, record_date")
+        .eq("user_id", str(user_id))
+        .order("id", desc=True)
+        .execute()
+    )
+    return [
+        (r["id"], r["units"], r["emissions"], r["record_date"])
+        for r in response.data
+    ]
+
+
+# WATER
+
+def save_water(user_id, litres):
+    supabase.table("water").insert({
+        "user_id": str(user_id),
+        "litres": litres,
+        "record_date": current_time()
+    }).execute()
+
+
+def get_water_history(user_id):
+    response = (
+        supabase.table("water")
+        .select("id, litres, record_date")
+        .eq("user_id", str(user_id))
+        .order("id", desc=True)
+        .execute()
+    )
+    return [
+        (r["id"], r["litres"], r["record_date"])
+        for r in response.data
+    ]
+
+
+# WASTE
+
+def save_waste(user_id, waste_type, quantity):
+    supabase.table("waste").insert({
+        "user_id": str(user_id),
+        "waste_type": waste_type,
+        "quantity": quantity,
+        "record_date": current_time()
+    }).execute()
+
+
+def get_waste_history(user_id):
+    response = (
+        supabase.table("waste")
+        .select("id, waste_type, quantity, record_date")
+        .eq("user_id", str(user_id))
+        .order("id", desc=True)
+        .execute()
+    )
+    return [
+        (r["id"], r["waste_type"], r["quantity"], r["record_date"])
+        for r in response.data
+    ]
+
+
+# Authentication helpers (app.py currently uses Supabase Auth directly)
 
 def register_user(username, password):
-    con = connect_db()
-    try:
-        hashed = _hash_password(password)
-        con.execute("INSERT INTO users (username, password) VALUES (?, ?)",
-                    (username.strip(), hashed))
-        con.commit()
-        return True
-    except sqlite3.IntegrityError:
-        return False
-    finally:
-        con.close()
+    return supabase.auth.sign_up({
+        "email": username.strip(),
+        "password": password
+    })
 
 
 def login_user(username, password):
-    con = connect_db()
-    try:
-        user = con.execute(
-            "SELECT id, username, password FROM users WHERE username=?",
-            (username.strip(),)
-        ).fetchone()
-        if user is None:
-            return None
-
-        valid, needs_upgrade = _verify_password(password, user[2])
-        if not valid:
-            return None
-
-        # Upgrade old accounts automatically after a successful login.
-        if needs_upgrade:
-            upgraded_hash = _hash_password(password)
-            con.execute("UPDATE users SET password=? WHERE id=?",
-                        (upgraded_hash, user[0]))
-            con.commit()
-            user = (user[0], user[1], upgraded_hash)
-
-        return user
-    finally:
-        con.close()
-
-def add_user_id_to_transport():
-    _add_user_column("transport")
-
-def add_user_id_to_electricity():
-    _add_user_column("electricity")
-
-def add_user_id_to_water():
-    _add_user_column("water")
-
-def add_user_id_to_waste():
-    _add_user_column("waste")
+    return supabase.auth.sign_in_with_password({
+        "email": username.strip(),
+        "password": password
+    })
