@@ -96,6 +96,9 @@ The main objective of EcoTrack is to help individuals understand their environme
 ## 📸 Application Screenshot
 
 ![EcoTrack Dashboard](dashboard.png)
+## 🚀 Live Demo
+
+[Open EcoTrack Application](https://ecotrack-8uccwbnv7evpasdn4gpwev.streamlit.app)
 
 ## 👩‍💻 Developed By
 
