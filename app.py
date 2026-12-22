@@ -72,22 +72,26 @@ if not st.session_state.logged_in:
     login_tab, register_tab = st.tabs(["Login", "Register"])
     with login_tab:
         st.subheader("Login to your account")
+
         username = st.text_input("Username", key="login_username")
-        password = st.text_input("Password", type="password", key="login_password")
-       if st.button("Login"):
-    try:
-        response = login_user(username.strip(), password)
+        password = st.text_input(
+            "Password", type="password", key="login_password"
+        )
 
-        if response and response.user:
-            st.session_state.logged_in = True
-            st.session_state.user_id = response.user.id
-            st.session_state.username = response.user.email
-            st.rerun()
-        else:
-            st.error("Invalid email or password.")
+        if st.button("Login"):
+            try:
+                response = login_user(username.strip(), password)
 
-    except Exception as e:
-        st.error(f"Login failed: {e}")
+                if response and response.user:
+                    st.session_state.logged_in = True
+                    st.session_state.user_id = response.user.id
+                    st.session_state.username = response.user.email
+                    st.rerun()
+                else:
+                    st.error("Invalid email or password.")
+
+            except Exception as e:
+                st.error(f"Login failed: {e}")
     with register_tab:
         st.subheader("Create a new account")
         new_username = st.text_input("Choose Username", key="register_username")
