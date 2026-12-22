@@ -93,6 +93,9 @@ EcoTrack is deployed using Streamlit Community Cloud and uses Supabase for cloud
 ## 🎯 Project Objective
 
 The main objective of EcoTrack is to help individuals understand their environmental footprint, monitor daily resource consumption, and make more sustainable lifestyle choices.
+## 📸 Application Screenshot
+
+![EcoTrack Dashboard](dashboard.png)
 
 ## 👩‍💻 Developed By
 
